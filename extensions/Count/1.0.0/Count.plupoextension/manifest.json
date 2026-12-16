@@ -1,0 +1,15 @@
+{
+  "apiVersion": 1,
+  "id": "org.plupo.count",
+  "name": "File Count",
+  "author": "Planetic Labs",
+  "version": "1.0.0",
+  "description": "Count selected files and folders.",
+  "icon": "number",
+  "entrypoint": "main.rb",
+  "accepts": [
+    "file",
+    "folder"
+  ],
+  "output": "text"
+}

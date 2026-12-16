@@ -1,0 +1,15 @@
+{
+  "apiVersion": 1,
+  "id": "org.plupo.copynames",
+  "name": "Copy File Names",
+  "author": "Planetic Labs",
+  "version": "1.0.0",
+  "description": "Copy names to the clipboard, one per line.",
+  "icon": "doc.on.doc",
+  "entrypoint": "main.sh",
+  "accepts": [
+    "file",
+    "folder"
+  ],
+  "output": "none"
+}

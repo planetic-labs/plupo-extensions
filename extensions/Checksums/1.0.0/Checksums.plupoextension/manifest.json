@@ -1,0 +1,14 @@
+{
+  "apiVersion": 1,
+  "id": "org.plupo.checksums",
+  "name": "SHA-256 Checksums",
+  "author": "Planetic Labs",
+  "version": "1.0.0",
+  "description": "Calculate SHA-256 checksums for selected files.",
+  "icon": "checkmark.shield",
+  "entrypoint": "main.py",
+  "accepts": [
+    "file"
+  ],
+  "output": "text"
+}

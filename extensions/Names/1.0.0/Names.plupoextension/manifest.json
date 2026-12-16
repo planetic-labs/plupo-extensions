@@ -1,0 +1,15 @@
+{
+  "apiVersion": 1,
+  "id": "org.plupo.names",
+  "name": "File Names",
+  "author": "Planetic Labs",
+  "version": "1.0.0",
+  "description": "List file and folder names on a text card.",
+  "icon": "doc",
+  "entrypoint": "main.py",
+  "accepts": [
+    "file",
+    "folder"
+  ],
+  "output": "text"
+}

@@ -1,0 +1,15 @@
+{
+  "apiVersion": 1,
+  "id": "org.plupo.paths",
+  "name": "Create Path List",
+  "author": "Planetic Labs",
+  "version": "1.0.0",
+  "description": "Collect full paths on a single text card.",
+  "icon": "list.bullet",
+  "entrypoint": "main.sh",
+  "accepts": [
+    "file",
+    "folder"
+  ],
+  "output": "text"
+}
