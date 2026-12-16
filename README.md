@@ -6,11 +6,11 @@ Open **Preferences → Extensions → Browse** in Plupo, choose an extension, re
 
 | Action | Runtime |
 | --- | --- |
-| [Copy File Names](extensions/CopyNames) | macOS shell and JavaScript for Automation |
-| [Create Path List](extensions/Paths) | macOS shell and JavaScript for Automation |
-| [File Names](extensions/Names) | Python 3 |
-| [File Count](extensions/Count) | Ruby |
-| [SHA-256 Checksums](extensions/Checksums) | Python 3 |
+| [Copy File Names](extensions/CopyNames.plupoextension) | macOS shell and JavaScript for Automation |
+| [Create Path List](extensions/Paths.plupoextension) | macOS shell and JavaScript for Automation |
+| [File Names](extensions/Names.plupoextension) | Python 3 |
+| [File Count](extensions/Count.plupoextension) | Ruby |
+| [SHA-256 Checksums](extensions/Checksums.plupoextension) | Python 3 |
 
 The [catalog](https://planetic-labs.github.io/plupo-extensions/catalog.json) is generated from manifests. Verify the exact downloaded bytes using the [signature](https://planetic-labs.github.io/plupo-extensions/catalog.sig) and a trusted copy of public.pem with OpenSSL 3 or later.
 

@@ -1,9 +1,9 @@
 # Plupo Extensions API v1 (preview)
 
 An extension is a local folder named `Example.plupoextension`. Start with a copy of
-[Paths (shell)](../extensions/Paths/1.0.0/Paths.plupoextension),
-[Names (Python 3)](../extensions/Names/1.0.0/Names.plupoextension) or
-[Count (Ruby)](../extensions/Count/1.0.0/Count.plupoextension).
+[Paths (shell)](../extensions/Paths.plupoextension),
+[Names (Python 3)](../extensions/Names.plupoextension) or
+[Count (Ruby)](../extensions/Count.plupoextension).
 Use a unique ID and folder name. The examples require the interpreter in the script's first line.
 Plupo does not download runtimes or load your shell profile. Check the interpreter path on the target Mac.
 
@@ -18,7 +18,7 @@ To test from the project root without installing, run
 
 ```sh
 printf '%s' '{"apiVersion":1,"items":[{"type":"file","path":"/tmp/hello world.txt"}]}' |
-  extensions/Names/1.0.0/Names.plupoextension/main.py
+  extensions/Names.plupoextension/main.py
 ```
 
 Expect a text result containing `hello world.txt`. A script with spaces or quotes in input paths must handle them as data. Use a JSON parser.
