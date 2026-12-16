@@ -28,6 +28,10 @@ def generate(root=Path("extensions"), out=Path("site")):
         ident, version, entry = m["id"], m["version"], m["entrypoint"]
         require(re.fullmatch(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+", ident), manifest)
         require(re.fullmatch(r"(?:0|[1-9]\d{0,7})(?:\.(?:0|[1-9]\d{0,7})){2}", version), manifest)
+        if "minimumAppVersion" in m:
+            minimum = m["minimumAppVersion"]
+            require(isinstance(minimum, str) and re.fullmatch(
+                r"(?:0|[1-9][0-9]{0,7})(?:[.](?:0|[1-9][0-9]{0,7})){2}", minimum), manifest)
         require(ident not in records, manifest)
         require(type(m["apiVersion"]) is int and m["apiVersion"] == 1, manifest)
         require(isinstance(m["accepts"], list) and m["accepts"] and

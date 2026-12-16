@@ -12,13 +12,16 @@ Plupo does not download runtimes or load your shell profile. Check the interpret
 1. Review the script. It runs outside Plupo's sandbox and may modify originals. Only run code you trust.
 2. Keep the script executable (for example, `chmod +x main.py`). Put it beside `manifest.json`.
 3. In **Preferences → Extensions**, use **Install Extension…** and select the whole folder. If macOS prevents copying, use **Open Scripts Folder…** and copy it there in Finder.
-4. Enable the package. Right-click a matching selection and choose **Extensions**. Use the gear to narrow the filter or discard results.
+4. Enable the package. Right-click a matching selection and choose **Extensions**. Use the gear to narrow the filter and choose **Add to Shelf** (default), **Copy to Clipboard**, or **Discard** for extensions that return results.
 
 To test from the project root without installing, run
 
 ```sh
-printf '%s' '{"apiVersion":1,"items":[{"type":"file","path":"/tmp/hello world.txt"}]}' |
-  extensions/Names.plupoextension/main.py
+python3 -c 'import json, os; print(json.dumps({
+    "apiVersion": 1,
+    "extensionPath": os.path.abspath("extensions/Names.plupoextension"),
+    "items": [{"type": "file", "path": "/tmp/hello world.txt"}]
+}))' | extensions/Names.plupoextension/main.py
 ```
 
 Expect a text result containing `hello world.txt`. A script with spaces or quotes in input paths must handle them as data. Use a JSON parser.
@@ -28,6 +31,7 @@ Expect a text result containing `hello world.txt`. A script with spaces or quote
 ```json
 {
   "apiVersion": 1,
+  "minimumAppVersion": "0.2.1",
   "id": "org.example.names",
   "name": "File Names",
   "version": "1.0.0",
@@ -40,6 +44,7 @@ Expect a text result containing `hello world.txt`. A script with spaces or quote
 }
 ```
 
+- **minimumAppVersion** is optional. Use three decimal components such as `0.2.1`, each up to eight digits with no leading zeroes. Plupo compares these numerically before installation and execution. Beta builds use the base version. An incompatible package already on disk remains removable.
 - **author**, **description** and **icon** (an SF Symbol name) are optional. All other fields are required. The UTF-8 manifest must fit in 64 KiB.
 - **id** is a stable reverse-domain identifier. Use letters, digits and hyphens in dot-separated components. Settings follow the ID. Duplicate packages sharing an ID are hidden until the conflict is resolved.
 - **entrypoint** names one executable script at the package root with a shebang and a .sh, .bash, .zsh, .py or .rb suffix. Use plain ASCII letters, numbers, underscores, dots or hyphens. No symbolic links for the package, manifest or script. Resolve resources relative to the script, not the working directory.
@@ -51,8 +56,43 @@ Expect a text result containing `hello world.txt`. A script with spaces or quote
 Read one UTF-8 JSON object from standard input until EOF. No path arguments are supplied.
 
 ```json
-{"apiVersion":1,"items":[{"type":"file","path":"/tmp/hello world.txt"}]}
+{
+  "apiVersion": 1,
+  "context": {
+    "appVersion": "0.2.1",
+    "locale": "en_US",
+    "architecture": "arm64",
+    "systemVersion": "26.0.0"
+  },
+  "extensionPath": "/example/Names.plupoextension",
+  "dataPath": "/example/Extension Data/abc",
+  "tempPath": "/example/imported/unique-run",
+  "items": [{
+    "id": "550E8400-E29B-41D4-A716-446655440000",
+    "type": "file",
+    "name": "hello world.txt",
+    "path": "/tmp/hello world.txt",
+    "contentType": "public.plain-text",
+    "isTemporary": false
+  }]
+}
 ```
+
+**context** reports the base Plupo version, current locale identifier, Plupo process architecture (`arm64` or `x86_64`) and macOS version.
+
+**dataPath** is a writable Application Support directory per manifest ID. It survives updates. When removing a package with saved data, users can uncheck **Also delete extension data** to keep that directory. Otherwise it moves to the Trash. Reusing the ID reuses the data. Treat it as shared between concurrent invocations. Avoid storing secrets here.
+
+**tempPath** is a fresh writable directory for each call. Plupo removes it when the call ends, including errors and timeouts. Returning a file inside it keeps that directory under the temporary import retention policy. Save important files elsewhere.
+
+**extensionPath** is the absolute path of the installed package directory containing `manifest.json` and the entrypoint. Read it on each invocation. The working directory is unspecified. Ignore unknown JSON fields.
+
+Local packages can include helper modules and resources. The public catalog currently accepts only the manifest and entrypoint. Keep dependencies you manage yourself outside the package if they must survive replacement.
+
+- Python can import a sibling module with `from helpers import convert`. For resources use `Path(request["extensionPath"]) / "templates" / "report.txt"` with `from pathlib import Path`.
+- Ruby can use `require_relative "helpers"`.
+- Shell scripts can use `. "$(dirname "$0")/helpers.sh"`. Quote paths containing spaces.
+
+The **id** identifies the shelf card. Two cards can refer to the same file. **name** is the last component of the supplied path. **contentType** is the macOS type identifier of that representation (fallback `public.data`). **isTemporary** flags Plupo exports, temporary imports and temporary archives. It does not grant write permission.
 
 Each item has an absolute **path**. Files and folders refer to originals. Text, links and images are temporary exports (UTF-8 text, .webloc or text, and image bytes respectively). Do not rely on temporary paths remaining available after the invocation.
 
@@ -62,7 +102,7 @@ Write exactly one UTF-8 JSON object to stdout and exit with code zero. Send no l
 {"status":"success","items":[{"type":"text","text":"hello world.txt"}]}
 ```
 
-Use an empty array for no results. A file result is `{"type":"file","path":"/absolute/path/to/result.pdf"}`. Return existing regular files readable by Plupo. A path alone does not grant sandbox access. Invalid results reject the entire batch. Text must be nonempty. Returned cards follow normal shelf retention preferences.
+Plupo routes the same response according to the user’s preference. Clipboard mode replaces the clipboard with plain text and file URLs in result order. Do not write to the clipboard yourself when returning results. Use an empty array for no results to leave the clipboard untouched. A file result is `{"type":"file","path":"/absolute/path/to/result.pdf"}`. Return existing regular files readable by Plupo. A path alone does not grant sandbox access. Invalid results reject the entire batch. Text must be nonempty. Returned cards follow normal shelf retention preferences.
 
 To report an expected error, return this instead and exit zero. A nonzero exit reports an execution failure.
 
