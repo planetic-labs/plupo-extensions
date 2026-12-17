@@ -1,6 +1,7 @@
 """Build deterministic, versioned packages without executing submitted scripts."""
 import hashlib
 import json
+import math
 import re
 import zipfile
 from pathlib import Path
@@ -11,6 +12,35 @@ BASE = "https://planetic-labs.github.io/plupo-extensions/"
 def require(condition, path):
     if not condition:
         raise ValueError(f"Invalid extension or duplicate identity: {path}")
+
+
+def validate_settings(fields, path):
+    require(isinstance(fields, list) and len(fields) <= 32, path)
+    keys = set()
+    for field in fields:
+        require(isinstance(field, dict), path)
+        key, label, kind = (field.get(k) for k in ("key", "label", "type"))
+        require(isinstance(key, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", key)
+                and key not in keys, path)
+        keys.add(key)
+        require(isinstance(label, str) and label.strip() and len(label) <= 128, path)
+        require(kind in ("string", "password", "number", "boolean", "select", "file",
+                         "directory", "multiline"), path)
+        require(isinstance(field.get("required", False), bool), path)
+        if kind == "select":
+            options = field.get("options")
+            require(isinstance(options, list) and 1 <= len(options) <= 100
+                    and all(isinstance(s, str) and s.strip() and len(s) <= 256 for s in options)
+                    and len(set(options)) == len(options), path)
+        else:
+            require("options" not in field, path)
+        if "default" in field:
+            value = field["default"]
+            require((kind in ("string", "multiline") and isinstance(value, str))
+                    or (kind == "boolean" and isinstance(value, bool))
+                    or (kind == "number" and type(value) in (float, int)
+                        and abs(value) <= 1.7976931348623157e308 and math.isfinite(value))
+                    or (kind == "select" and value in options), path)
 
 
 def generate(root=Path("extensions"), out=Path("site")):
@@ -25,6 +55,7 @@ def generate(root=Path("extensions"), out=Path("site")):
         m = json.loads(manifest.read_text())
         for key in ("id", "name", "description", "author", "icon", "entrypoint", "version"):
             require(isinstance(m[key], str) and 0 < len(m[key].strip()) <= 256, manifest)
+        validate_settings(m.get("settings", []), manifest)
         ident, version, entry = m["id"], m["version"], m["entrypoint"]
         require(re.fullmatch(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+", ident), manifest)
         require(re.fullmatch(r"(?:0|[1-9]\d{0,7})(?:\.(?:0|[1-9]\d{0,7})){2}", version), manifest)
