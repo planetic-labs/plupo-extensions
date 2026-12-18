@@ -1,15 +1,27 @@
 {
+  "$schema": "https://planetic-labs.github.io/plupo-extensions/schema/manifest.json",
   "apiVersion": 1,
   "id": "org.plupo.count",
   "name": "File Count",
   "author": "Planetic Labs",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Count selected files and folders.",
   "icon": "number",
-  "entrypoint": "main.rb",
-  "accepts": [
-    "file",
-    "folder"
-  ],
-  "output": "text"
+  "execution": {
+    "entrypoint": "main.rb"
+  },
+  "input": {
+    "types": [
+      "file",
+      "folder"
+    ]
+  },
+  "output": {
+    "types": [
+      "text"
+    ]
+  },
+  "homepage": "https://planetic-labs.github.io/plupo/",
+  "repository": "https://github.com/planetic-labs/plupo-extensions",
+  "license": "MIT"
 }

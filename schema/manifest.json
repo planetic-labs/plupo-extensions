@@ -1,0 +1,589 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://planetic-labs.github.io/plupo-extensions/schema/manifest.json",
+  "title": "Plupo extension manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "version",
+    "execution",
+    "input",
+    "output"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "apiVersion": {
+      "type": "integer",
+      "const": 1,
+      "default": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+$"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(?:0|[1-9][0-9]{0,7})(?:\\.(?:0|[1-9][0-9]{0,7})){2}$"
+    },
+    "author": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "icon": {
+      "type": "string"
+    },
+    "requires": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plupo"
+      ],
+      "properties": {
+        "plupo": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9][0-9]{0,7})(?:\\.(?:0|[1-9][0-9]{0,7})){2}$"
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entrypoint"
+      ],
+      "properties": {
+        "entrypoint": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\\.(sh|bash|zsh|py|rb)$"
+        },
+        "timeout": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600,
+          "default": 30,
+          "description": "Maximum wait in seconds."
+        }
+      }
+    },
+    "input": {
+      "$ref": "#/$defs/input"
+    },
+    "output": {
+      "$ref": "#/$defs/output"
+    },
+    "settings": {
+      "$ref": "#/$defs/settings"
+    },
+    "localizations": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-zA-Z]{2,3}(?:-[a-zA-Z]{4})?(?:-(?:[A-Za-z]{2}|[0-9]{3}))?$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 256
+          },
+          "description": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 512
+          },
+          "settings": {
+            "$ref": "#/$defs/labels"
+          },
+          "parameters": {
+            "$ref": "#/$defs/labels"
+          },
+          "actions": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "maxLength": 256
+                },
+                "description": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "maxLength": 512
+                },
+                "parameters": {
+                  "$ref": "#/$defs/labels"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "parameters": {
+      "$ref": "#/$defs/settings"
+    },
+    "actions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "$ref": "#/$defs/action"
+      }
+    },
+    "homepage": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^/?#@\\s]+(?:[/?#][^\\s]*)?$"
+    },
+    "repository": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^/?#@\\s]+(?:[/?#][^\\s]*)?$"
+    },
+    "license": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  },
+  "$defs": {
+    "setting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "type",
+        "label"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+        },
+        "type": {
+          "enum": [
+            "string",
+            "password",
+            "number",
+            "boolean",
+            "select",
+            "file",
+            "directory",
+            "multiline"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 128
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "placeholder": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 256
+          }
+        },
+        "default": {}
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "number"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "default": {
+                "type": "number"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "min": false,
+              "max": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "select"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "options"
+            ]
+          },
+          "else": {
+            "properties": {
+              "options": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "string",
+                  "password",
+                  "number",
+                  "multiline"
+                ]
+              }
+            }
+          },
+          "then": {},
+          "else": {
+            "properties": {
+              "placeholder": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "boolean"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "default": {
+                "type": "boolean"
+              }
+            }
+          },
+          "else": {}
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "string",
+                  "multiline",
+                  "select"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "default": {
+                "type": "string"
+              }
+            }
+          },
+          "else": {}
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "password",
+                  "file",
+                  "directory"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "default": false
+            }
+          },
+          "else": {}
+        }
+      ]
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "types"
+      ],
+      "properties": {
+        "types": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "file",
+              "folder",
+              "image",
+              "text",
+              "link",
+              "pdf"
+            ]
+          }
+        },
+        "minItems": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 1
+        },
+        "maxItems": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 100
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "types"
+      ],
+      "properties": {
+        "types": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 0,
+          "items": {
+            "enum": [
+              "text",
+              "file",
+              "link"
+            ]
+          }
+        },
+        "destination": {
+          "enum": [
+            "shelf",
+            "clipboard",
+            "discard"
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "types": {
+            "maxItems": 0
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "destination": {
+            "const": "discard"
+          }
+        }
+      }
+    },
+    "settings": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "$ref": "#/$defs/setting"
+      }
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 256
+        },
+        "description": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "types": {
+              "type": "array",
+              "uniqueItems": true,
+              "minItems": 1,
+              "items": {
+                "enum": [
+                  "file",
+                  "folder",
+                  "image",
+                  "text",
+                  "link",
+                  "pdf"
+                ]
+              }
+            },
+            "minItems": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "maxItems": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        },
+        "output": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "types": {
+              "type": "array",
+              "uniqueItems": true,
+              "minItems": 0,
+              "items": {
+                "enum": [
+                  "text",
+                  "file",
+                  "link"
+                ]
+              }
+            },
+            "destination": {
+              "enum": [
+                "shelf",
+                "clipboard",
+                "discard"
+              ]
+            }
+          },
+          "if": {
+            "properties": {
+              "types": {
+                "maxItems": 0
+              }
+            },
+            "required": [
+              "types"
+            ]
+          },
+          "then": {
+            "properties": {
+              "destination": {
+                "const": "discard"
+              }
+            }
+          }
+        },
+        "parameters": {
+          "$ref": "#/$defs/settings"
+        },
+        "timeout": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600,
+          "description": "Maximum wait in seconds."
+        }
+      }
+    },
+    "labels": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 128
+          },
+          "description": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 512
+          },
+          "placeholder": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 128
+          },
+          "options": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "\\S",
+              "maxLength": 256
+            }
+          }
+        }
+      }
+    }
+  },
+  "not": {
+    "required": [
+      "parameters",
+      "actions"
+    ]
+  }
+}

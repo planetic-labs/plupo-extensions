@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://planetic-labs.github.io/plupo-extensions/schema/request.json",
+  "title": "Plupo extension request",
+  "type": "object",
+  "required": [
+    "extension",
+    "operation",
+    "profile",
+    "environment",
+    "paths",
+    "settings",
+    "parameters",
+    "items"
+  ],
+  "properties": {
+    "extension": {
+      "type": "object",
+      "required": [
+        "id",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+$"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9][0-9]{0,7})(?:\\.(?:0|[1-9][0-9]{0,7})){2}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "operation": {
+      "type": "object",
+      "required": [
+        "id",
+        "source",
+        "actionId"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "source": {
+          "enum": [
+            "shelf",
+            "quickAction"
+          ]
+        },
+        "actionId": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "profile": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "destination"
+      ],
+      "properties": {
+        "id": {
+          "oneOf": [
+            {
+              "const": "default"
+            },
+            {
+              "$ref": "#/$defs/uuid"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "destination": {
+          "enum": [
+            "shelf",
+            "clipboard",
+            "discard"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "environment": {
+      "type": "object",
+      "required": [
+        "appVersion",
+        "locale",
+        "language",
+        "architecture",
+        "systemVersion"
+      ],
+      "properties": {
+        "appVersion": {
+          "type": "string"
+        },
+        "locale": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "architecture": {
+          "enum": [
+            "arm64",
+            "x86_64"
+          ]
+        },
+        "systemVersion": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "paths": {
+      "type": "object",
+      "required": [
+        "extension",
+        "data",
+        "temp",
+        "running"
+      ],
+      "properties": {
+        "extension": {
+          "$ref": "#/$defs/path"
+        },
+        "data": {
+          "$ref": "#/$defs/path"
+        },
+        "running": {
+          "$ref": "#/$defs/path"
+        },
+        "temp": {
+          "$ref": "#/$defs/path"
+        }
+      },
+      "additionalProperties": false
+    },
+    "settings": {
+      "$ref": "#/$defs/values"
+    },
+    "parameters": {
+      "$ref": "#/$defs/values"
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": [
+          "type",
+          "id",
+          "path",
+          "name",
+          "contentType",
+          "isTemporary"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "file",
+              "folder",
+              "text",
+              "image",
+              "link"
+            ]
+          },
+          "id": {
+            "$ref": "#/$defs/uuid"
+          },
+          "path": {
+            "$ref": "#/$defs/path"
+          },
+          "name": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string",
+            "minLength": 1
+          },
+          "isTemporary": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$"
+    },
+    "path": {
+      "type": "string",
+      "pattern": "^/[^\\u0000]*$"
+    },
+    "values": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "boolean",
+          "number"
+        ]
+      }
+    }
+  }
+}

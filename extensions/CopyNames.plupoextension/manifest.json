@@ -1,15 +1,28 @@
 {
+  "$schema": "https://planetic-labs.github.io/plupo-extensions/schema/manifest.json",
   "apiVersion": 1,
   "id": "org.plupo.copynames",
   "name": "Copy File Names",
   "author": "Planetic Labs",
-  "version": "1.0.1",
-  "description": "Copy names to the clipboard, one per line.",
+  "version": "1.1.0",
+  "description": "Return selected names, one per line. Copies to the clipboard by default.",
   "icon": "doc.on.doc",
-  "entrypoint": "main.sh",
-  "accepts": [
-    "file",
-    "folder"
-  ],
-  "output": "none"
+  "execution": {
+    "entrypoint": "main.sh"
+  },
+  "input": {
+    "types": [
+      "file",
+      "folder"
+    ]
+  },
+  "output": {
+    "types": [
+      "text"
+    ],
+    "destination": "clipboard"
+  },
+  "homepage": "https://planetic-labs.github.io/plupo/",
+  "repository": "https://github.com/planetic-labs/plupo-extensions",
+  "license": "MIT"
 }

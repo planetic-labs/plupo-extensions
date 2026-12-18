@@ -4,6 +4,8 @@ import json
 import math
 import re
 import zipfile
+from urllib.parse import urlsplit
+from jsonschema import Draft202012Validator
 from pathlib import Path
 
 BASE = "https://planetic-labs.github.io/plupo-extensions/"
@@ -14,37 +16,71 @@ def require(condition, path):
         raise ValueError(f"Invalid extension or duplicate identity: {path}")
 
 
-def validate_settings(fields, path):
-    require(isinstance(fields, list) and len(fields) <= 32, path)
-    keys = set()
+SCHEMA = Path(__file__).resolve().parents[1] / "schema" / "manifest.json"
+schema = json.loads(SCHEMA.read_text())
+Draft202012Validator.check_schema(schema)
+validator = Draft202012Validator(schema)
+
+
+def validate_manifest(m, path):
+    error = next(validator.iter_errors(m), None)
+    if error:
+        raise ValueError(f"{path} {error.json_path}: {error.message}")
+    for key in ("homepage", "repository"):
+        if key in m:
+            url = urlsplit(m[key])
+            require(url.hostname and url.username is None, path)
+    actions = {action["id"]: action for action in m.get("actions", [])}
+    require(len(actions) == len(m.get("actions", [])), path)
+    for command in [m, *actions.values()]:
+        selection = {**m["input"], **command.get("input", {})}
+        output = command.get("output", {})
+        if not output.get("types", m["output"]["types"]):
+            require(output.get("destination", "discard") == "discard", path)
+        require(selection.get("minItems", 1) <= selection.get("maxItems", 100), path)
+        validate_fields(command.get("parameters", []), path)
+    validate_fields(m.get("settings", []), path)
+    translations = m.get("localizations", {})
+    require(len({tag.lower() for tag in translations}) == len(translations), path)
+    for translation in translations.values():
+        validate_labels(m, translation, "settings", path)
+        validate_labels(m, translation, "parameters", path)
+        for key, action in translation.get("actions", {}).items():
+            require(key in actions, path)
+            validate_labels(actions[key], action, "parameters", path)
+
+
+def validate_labels(spec, translation, section, path):
+    by_key = {field["key"]: field for field in spec.get(section, [])}
+    for key, labels in translation.get(section, {}).items():
+        require(key in by_key, path)
+        field = by_key[key]
+        if "placeholder" in labels:
+            require(field["type"] in ("string", "password", "number", "multiline"), path)
+        if "options" in labels:
+            require(field["type"] == "select" and set(labels["options"]) <= set(field["options"]), path)
+
+
+def validate_fields(fields, path):
+    require(len({field["key"] for field in fields}) == len(fields), path)
     for field in fields:
-        require(isinstance(field, dict), path)
-        key, label, kind = (field.get(k) for k in ("key", "label", "type"))
-        require(isinstance(key, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", key)
-                and key not in keys, path)
-        keys.add(key)
-        require(isinstance(label, str) and label.strip() and len(label) <= 128, path)
-        require(kind in ("string", "password", "number", "boolean", "select", "file",
-                         "directory", "multiline"), path)
-        require(isinstance(field.get("required", False), bool), path)
-        if kind == "select":
-            options = field.get("options")
-            require(isinstance(options, list) and 1 <= len(options) <= 100
-                    and all(isinstance(s, str) and s.strip() and len(s) <= 256 for s in options)
-                    and len(set(options)) == len(options), path)
-        else:
-            require("options" not in field, path)
-        if "default" in field:
-            value = field["default"]
-            require((kind in ("string", "multiline") and isinstance(value, str))
-                    or (kind == "boolean" and isinstance(value, bool))
-                    or (kind == "number" and type(value) in (float, int)
-                        and abs(value) <= 1.7976931348623157e308 and math.isfinite(value))
-                    or (kind == "select" and value in options), path)
+        if field["type"] == "number":
+            for key in ("min", "max", "default"):
+                value = field.get(key, 0)
+                require(abs(value) <= 1.7976931348623157e308 and math.isfinite(value), path)
+            low, high = field.get("min", -math.inf), field.get("max", math.inf)
+            require(low <= field.get("default", low) <= high, path)
+        if field["type"] == "select" and "default" in field:
+            require(field["default"] in field["options"], path)
 
 
 def generate(root=Path("extensions"), out=Path("site")):
     out.mkdir(exist_ok=True)
+    (out / "schema").mkdir(exist_ok=True)
+    for name in ("manifest.json", "request.json", "response.json"):
+        content = SCHEMA.with_name(name).read_bytes()
+        Draft202012Validator.check_schema(json.loads(content))
+        (out / "schema" / name).write_bytes(content)
     records = {}
     for path in sorted(root.rglob("*")):
         require(not path.is_symlink(), path)
@@ -53,22 +89,11 @@ def generate(root=Path("extensions"), out=Path("site")):
         manifest = folder / "manifest.json"
         require(manifest.stat().st_size <= 65536, manifest)
         m = json.loads(manifest.read_text())
-        for key in ("id", "name", "description", "author", "icon", "entrypoint", "version"):
-            require(isinstance(m[key], str) and 0 < len(m[key].strip()) <= 256, manifest)
-        validate_settings(m.get("settings", []), manifest)
-        ident, version, entry = m["id"], m["version"], m["entrypoint"]
-        require(re.fullmatch(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+", ident), manifest)
-        require(re.fullmatch(r"(?:0|[1-9]\d{0,7})(?:\.(?:0|[1-9]\d{0,7})){2}", version), manifest)
-        if "minimumAppVersion" in m:
-            minimum = m["minimumAppVersion"]
-            require(isinstance(minimum, str) and re.fullmatch(
-                r"(?:0|[1-9][0-9]{0,7})(?:[.](?:0|[1-9][0-9]{0,7})){2}", minimum), manifest)
-        require(ident not in records, manifest)
-        require(type(m["apiVersion"]) is int and m["apiVersion"] == 1, manifest)
-        require(isinstance(m["accepts"], list) and m["accepts"] and
-                set(m["accepts"]) <= {"file","folder","image","pdf","text","link"}, manifest)
-        require(m["output"] in ("text","files","items","none"), manifest)
-        require(re.fullmatch(r"[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.(sh|bash|zsh|py|rb)", entry), manifest)
+        validate_manifest(m, manifest)
+        for key in ("id", "name", "description", "author", "icon", "version"):
+            require(isinstance(m.get(key), str) and 0 < len(m[key].strip()) <= 256, manifest)
+        ident, version, entry = m["id"], m["version"], m["execution"]["entrypoint"]
+        require(ident.isascii() and ident == ident.lower() and ident not in records, manifest)
         script = folder / entry
         require(set(folder.iterdir()) == {manifest, script} and script.stat().st_mode & 0o111
                 and script.stat().st_size <= 1048576 and script.read_bytes().startswith(b"#!"), script)
@@ -79,11 +104,17 @@ def generate(root=Path("extensions"), out=Path("site")):
                 info.create_system = 3
                 info.external_attr = (0o100000 | mode) << 16
                 z.writestr(info, file.read_bytes())
-        record = dict(m, downloadURL=BASE + archive.name,
+        record = {key: m[key] for key in ("id", "name", "version", "author", "description", "icon")}
+        record.update(entrypoint=entry, downloadURL=BASE + archive.name,
                       sha256=hashlib.sha256(archive.read_bytes()).hexdigest())
+        for key in ("localizations", "homepage", "repository", "license"):
+            if key in m:
+                record[key] = m[key]
+        if "requires" in m:
+            record["minimumAppVersion"] = m["requires"]["plupo"]
         records[ident] = record
     require(records, root)
-    data = {"catalogVersion": 1, "extensions": list(records.values())}
+    data = {"catalogVersion": 2, "extensions": list(records.values())}
     encoded = json.dumps(data, indent=2, sort_keys=True).encode()
     require(len(encoded) <= 1048576, root)
     (out / "catalog.json").write_bytes(encoded)

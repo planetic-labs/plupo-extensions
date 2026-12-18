@@ -1,14 +1,26 @@
 {
+  "$schema": "https://planetic-labs.github.io/plupo-extensions/schema/manifest.json",
   "apiVersion": 1,
   "id": "org.plupo.checksums",
   "name": "SHA-256 Checksums",
   "author": "Planetic Labs",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Calculate SHA-256 checksums for selected files.",
   "icon": "checkmark.shield",
-  "entrypoint": "main.py",
-  "accepts": [
-    "file"
-  ],
-  "output": "text"
+  "execution": {
+    "entrypoint": "main.py"
+  },
+  "input": {
+    "types": [
+      "file"
+    ]
+  },
+  "output": {
+    "types": [
+      "text"
+    ]
+  },
+  "homepage": "https://planetic-labs.github.io/plupo/",
+  "repository": "https://github.com/planetic-labs/plupo-extensions",
+  "license": "MIT"
 }

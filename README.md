@@ -1,8 +1,8 @@
 # Plupo Extensions
 
-Open-source actions for the [Plupo](https://github.com/planetic-labs/plupo) shelf on macOS. Requires a build with Extensions API v1.
+Open-source actions for the [Plupo](https://github.com/planetic-labs/plupo) shelf on macOS. See the [extension guide](docs/extensions.md) and [manifest schema](schema/manifest.json).
 
-Open **Preferences → Extensions → Browse** in Plupo, choose an extension, review the author and confirm installation. Enable it under Installed. For manual installation, copy a complete .plupoextension directory into the folder shown by Plupo. Review the script before enabling it. Extensions run outside the app sandbox and can change original files.
+Open **Preferences → Extensions → Browse** in Plupo, choose an extension, review the author and confirm installation. Enable it under Installed. For manual installation, select a complete .plupoextension directory with **Install Extension…**. Review the script before enabling it. Extensions run outside the app sandbox and can change original files.
 
 | Action | Runtime |
 | --- | --- |
